@@ -84,18 +84,22 @@ chronic-kidney-disease-ml/
 |       `-- .gitkeep
 |-- notebooks/
 |   |-- 01_exploration.ipynb
-|   `-- 02_preprocessing.ipynb
+|   |-- 02_preprocessing.ipynb
+|   `-- 03_model_comparison.ipynb
 |-- src/
 |   |-- download_data.py
 |   |-- data.py
-|   `-- preprocessing.py
+|   |-- preprocessing.py
+|   `-- modeling.py
 |-- tests/
 |   |-- test_dataset_loading.py
-|   `-- test_preprocessing.py
+|   |-- test_preprocessing.py
+|   `-- test_modeling.py
 |-- models/
 |   `-- .gitkeep
 |-- reports/
 |   |-- preprocessing_results.csv
+|   |-- model_comparison_results.csv
 |   `-- figures/
 |       `-- .gitkeep
 |-- .venv/
@@ -109,9 +113,9 @@ chronic-kidney-disease-ml/
 | `data/` | Raw and generated project data. |
 | `data/raw/` | Original, unchanged dataset files. |
 | `data/processed/` | Generated and transformed datasets. |
-| `notebooks/` | Executed EDA and preprocessing comparisons. |
-| `src/` | Dataset retrieval, exploration split and preprocessing factories. |
-| `tests/` | Loading, preprocessing, integrity and leakage checks. |
+| `notebooks/` | Executed EDA, preprocessing and model comparisons. |
+| `src/` | Dataset retrieval, development split, preprocessing and model evaluation. |
+| `tests/` | Loading, preprocessing, modeling, integrity and leakage checks. |
 | `models/` | Generated trained models. |
 | `reports/` | Documentation and experimental results. |
 | `reports/figures/` | Exported visualizations. |
@@ -238,12 +242,12 @@ Completed setup includes the directory structure, exclusion rules, frozen Python
 dependencies with reproducibility checks, safe UCI dataset retrieval and seven
 passing dataset loading tests.
 
-EDA and preprocessing comparisons are implemented in the two notebooks. The
+EDA, preprocessing and baseline model comparisons are implemented in three notebooks. The
 fixed stratified split reserves 320 exploration records and 80 untouched holdout
 records. Issue #5 compares preprocessing using five fixed exploration CV folds
 and one fixed Logistic Regression baseline, with CKD F1 as the primary metric.
-Full algorithm comparison, tuning, feature-importance analysis and final holdout
-evaluation remain future work. No fitted models or processed datasets are saved.
+Baseline algorithm comparison is complete. Tuning, feature-importance analysis
+and final holdout evaluation remain future work. No fitted models or processed datasets are saved.
 
 ### Preprocessing experiments
 
@@ -291,6 +295,65 @@ preprocessor = build_preprocessor(categorical_imputation="constant")
 Do not reuse a transformer already fitted on all exploration rows before CV.
 Reuse the exact Issue #3 split via `src.data.load_exploration_data`; it returns
 only exploration features/target and partition metadata, never holdout values.
+
+### Baseline model comparison
+
+Open `notebooks/03_model_comparison.ipynb` in the project Jupyter kernel, restart
+and run all cells. Both repository-root and `notebooks/` working directories
+are supported. From the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m jupyterlab
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Issue #7 uses `src.modeling` for fresh model pipelines, shared fold construction,
+and evaluation. It reuses `load_exploration_data` and the selected
+`build_preprocessor(categorical_imputation="constant")`. Five stratified shuffled
+folds (seed 42) reproduce Issue #5: 256 training and 64 validation records per
+fold. Complete pipelines fit exclusively inside each training fold. The 80-row
+holdout supplies no features or outcomes to model comparison.
+
+Fixed baselines are Logistic Regression (C=1, lbfgs, 5000 iterations), KNN
+(5 uniform-weight Euclidean neighbors), an unrestricted Gini Decision Tree,
+and Random Forest (100 unrestricted Gini trees, sqrt features, bootstrap).
+Stochastic classifiers use seed 42; KNN and Random Forest use one worker.
+Other settings retain the frozen library defaults, recorded in notebook outputs.
+CKD=1; probabilities >=0.5 predict CKD. No tuning or threshold search is performed.
+
+Verified mean development fold scores:
+
+| Model | CKD F1 (sample SD) | Recall | Precision | Balanced accuracy | ROC-AUC |
+| --- | --- | --- | --- | --- | --- |
+| Logistic Regression | 1.000000 (0.000000) | 1.000 | 1.000000 | 1.000000 | 1.000000 |
+| KNN | 0.987277 (0.009066) | 0.975 | 1.000000 | 0.987500 | 0.999792 |
+| Decision Tree | 0.971946 (0.020936) | 0.960 | 0.985122 | 0.967500 | 0.967500 |
+| Random Forest | 0.997531 (0.005521) | 1.000 | 0.995122 | 0.995833 | 1.000000 |
+
+Logistic Regression is the candidate for later optimization, ranked by mean
+CKD F1, then recall. Exact ties prefer Logistic Regression, KNN, Decision Tree,
+then Random Forest for interpretability and implementation simplicity, without
+claiming statistical superiority. No tie-break was needed. Pooled out-of-fold
+false-negative / false-positive counts were 0/0, 5/0, 8/3 and 0/1 respectively.
+The notebook distinguishes pooled summaries from mean fold scores and shows
+count and row-normalized confusion matrices, paired differences, individual
+fold scores, sample standard deviations and fit/prediction timings.
+
+`reports/model_comparison_results.csv` contains 20 model/fold aggregate rows;
+notebook execution regenerates it. No patient records, identifiers or individual
+predictions are exported. Timings vary; repeated runs reproduce predictions and
+scores. The validation suite includes fold-isolation, metric, probability-order,
+threshold, input-integrity and reproducibility checks alongside existing tests.
+
+These are **development/model-selection scores**, not final holdout performance.
+EDA and preprocessing selection reused these records/folds, and preprocessing
+was selected with Logistic Regression, potentially favoring it. Shared
+preprocessing is controlled but not necessarily optimal for every classifier.
+Fold standard deviations are not confidence intervals. Small samples,
+informative missingness, unknown patient independence and measurement timing
+limit conclusions. Near-perfect results do not establish clinical reliability.
+Reconstruct a fresh candidate pipeline for later optimization; no final model
+has been fitted or saved and the holdout remains reserved.
 
 ## Limitations
 
