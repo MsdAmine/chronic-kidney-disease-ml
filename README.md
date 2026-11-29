@@ -61,12 +61,13 @@ whitespace only for temporary comparisons and leave the raw file unchanged.
 - NumPy and Pandas for numerical and tabular data.
 - Matplotlib and Seaborn for planned visualizations.
 - Scikit-learn for planned preprocessing, training and evaluation.
-- JupyterLab for planned notebook experiments.
+- JupyterLab for notebook experiments.
+- Streamlit for the local educational interface.
 - Python standard library for dataset retrieval and `unittest` validation.
 - Git and GitHub for version control and collaboration.
 
 Exact direct and transitive package versions are recorded in `requirements.txt`
-using `pip freeze`. Direct dependencies are the six selected libraries;
+using `pip freeze`. Direct dependencies are the six selected Data Mining libraries and Streamlit;
 transitive dependencies are packages those libraries require.
 
 ## Project Structure
@@ -92,12 +93,14 @@ chronic-kidney-disease-ml/
 |   |-- data.py
 |   |-- preprocessing.py
 |   |-- modeling.py
-|   `-- final_evaluation.py
+|   |-- final_evaluation.py
+|   `-- inference.py
 |-- tests/
 |   |-- test_dataset_loading.py
 |   |-- test_preprocessing.py
 |   |-- test_modeling.py
-|   `-- test_final_evaluation.py
+|   |-- test_final_evaluation.py
+|   `-- test_inference.py
 |-- models/
 |   `-- .gitkeep
 |-- reports/
@@ -110,6 +113,7 @@ chronic-kidney-disease-ml/
 |       `-- .gitkeep
 |-- .venv/
 |-- .gitignore
+|-- streamlit_app.py
 |-- requirements.txt
 `-- README.md
 ```
@@ -430,6 +434,75 @@ case changes recall by 2 percentage points among 50 CKD records. Zero observed
 false positives among 30 Not CKD records cannot establish zero population risk.
 Missingness artifacts, unknown patient independence, measurement timing and
 single-dataset evaluation limit generalization. No clinical validity is claimed.
+
+## Interactive educational demonstration
+
+The local Streamlit interface supports all 24 clinical features and displays
+only the predicted **CKD** or **Not CKD** class. It is not a medical diagnosis,
+clinically validated assessment or treatment recommendation. Use synthetic
+inputs for the university demonstration; do not enter real patient records.
+No probability is displayed or interpreted as calibrated disease risk.
+
+Install the frozen dependencies in the Python 3.11.9 project environment, then
+launch from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py --server.address 127.0.0.1 --browser.gatherUsageStats false
+```
+
+Open the local URL printed by Streamlit. Enter numerical measurements or select
+recorded categories, then choose **Predict class**. Blank measurements and
+unselected categories represent missing values, handled by the frozen
+preprocessing. At least one field is required; highly incomplete inputs can
+limit interpretation. Numbers must be finite and nonnegative; categories must
+match the listed choices. These are format checks, not clinical reference ranges.
+**Reset inputs** clears the form and displayed prediction.
+
+Labels, units and categories follow the
+[official UCI metadata](https://archive.ics.uci.edu/api/dataset?id=336).
+Hemoglobin retains UCI's unit `gms`, whose concentration denominator is not
+specified; packed cell volume has no unit supplied by that metadata. Specific
+gravity is categorical, and albumin/sugar are grades, not continuous measurements.
+
+`src/inference.py` constructs the exact feature names, types and order. It reads
+the frozen Issue #9 preprocessing and full Logistic Regression parameters
+(C=1.0), verifies source/data/version and partition provenance, then reconstructs
+the fitted pipeline using only the original 320 development records. The shared
+loader parses the source to reproduce the original stratified partition but
+returns no holdout feature/outcome values. The app never calls final evaluation,
+optimization or holdout-loading utilities. No historical metrics are recomputed.
+
+Only the fitted pipeline is cached, keyed by relevant data/configuration/source
+fingerprints. Normal form submissions predict without fitting again. Inputs
+and predictions are not cached, logged, saved, exported or sent to external
+inference services. Widget values and the displayed class exist transiently in
+the local session; reset clears them. The launch command binds to localhost and
+disables Streamlit usage statistics. No model or transformed dataset is saved.
+
+Adding Streamlit changes `requirements.txt`. The Issue #9 notebook's original
+strict manifest provenance check can therefore refuse replay in this expanded
+environment. Its guards and frozen records are preserved: do not bypass them,
+regenerate the configuration or reevaluate the holdout. Inference validates the
+recorded modeling versions and inference-relevant source/partition provenance
+separately, without requiring the historical manifest to equal the expanded app
+manifest. Frozen JSON digest validation accepts Git's LF/CRLF representation
+change only; the recorded model settings and evaluation are unchanged.
+
+Run all checks with:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Verification completed with **43 passing tests** (35 existing and eight new),
+including Streamlit AppTest form interactions, cache reuse, reset, input mapping
+and development-only training checks. A headless localhost server returned HTTP
+200 for its health endpoint and application page, then was stopped. `pip check`
+passed. Streamlit 1.67.0 and 11 required packages were added, preserving all 107
+existing dependency pins. Interface checks use synthetic values only; no extra
+test framework or real patient example records are introduced.
 
 ## Limitations
 
