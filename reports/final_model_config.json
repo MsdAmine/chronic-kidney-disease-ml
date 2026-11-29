@@ -1,0 +1,87 @@
+{
+  "classifier": {
+    "C": 1.0,
+    "class_weight": null,
+    "dual": false,
+    "fit_intercept": true,
+    "intercept_scaling": 1,
+    "l1_ratio": 0.0,
+    "max_iter": 5000,
+    "n_jobs": null,
+    "penalty": "deprecated",
+    "random_state": 42,
+    "solver": "lbfgs",
+    "tol": 0.0001,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "cv_seed": 42,
+  "development_means": {
+    "0.01": {
+      "f1": 0.9949367088607595,
+      "recall": 0.99
+    },
+    "0.1": {
+      "f1": 0.9974683544303797,
+      "recall": 0.9949999999999999
+    },
+    "1.0": {
+      "f1": 1.0,
+      "recall": 1.0
+    },
+    "10.0": {
+      "f1": 1.0,
+      "recall": 1.0
+    }
+  },
+  "development_rows": 320,
+  "frozen_at_utc": "2026-11-29T19:38:52.803793+00:00",
+  "holdout_rows": 80,
+  "labels": {
+    "ckd": 1,
+    "notckd": 0
+  },
+  "optimization_sha256": "15ea09565034a14f74163cf775bdb37fd93d0d5ab52e2fa06af6b705dbc4605b",
+  "preprocessing": {
+    "add_indicators": false,
+    "categorical_imputation": "constant",
+    "encoding": "ordinal",
+    "numerical_imputation": "median",
+    "outliers": "none",
+    "scaler": "standard",
+    "transform": "none"
+  },
+  "provenance": {
+    "folds_sha256": "9e997fa8b4b2e191f30886e378f01e8322b8498148984bf8380d52178042be9c",
+    "packages": {
+      "numpy": "2.4.6",
+      "pandas": "3.1.1",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.17.1"
+    },
+    "partitions": {
+      "exploration_indices": "ffcd18dc27220c5036b20e99b708a50521a46d7b1affc50f2eb2baf449226614",
+      "holdout_indices": "704f5482e876a41ed06431b45caf11f7b4e336eef5ce675c43c176ef0b008cbb"
+    },
+    "python": "3.11.9",
+    "source_files": {
+      "requirements.txt": "b5d6f4c76b122e7a3fb0500541445bb5fb705ee310cb93b0b9ab583c48d1d8fd",
+      "src/data.py": "5f2604ca104ff24fa2c375fed9e68bd722c879c1e6fb73d1f0de2311f8526a97",
+      "src/final_evaluation.py": "45bed05af2672a995749da6b53312e87f573f6b4c47feed2bdae1bb07cbf029d",
+      "src/modeling.py": "5e0ea7e2fd419a909e29e3d3642175f25b6c6ab21b49a314754207d4680971b9",
+      "src/preprocessing.py": "7740a3bf48f99964f7c8c94e42fa47570dada0bc429ab70e3d8d419863d7fb60"
+    },
+    "source_sha256": "0eeea8d17f5ad8792d854999d6ddf1602ec4e116616f6ccdfdaef0ba8109e694"
+  },
+  "rationale": "Baseline retained unless the predefined improvement rule is met.",
+  "search_C": [
+    0.01,
+    0.1,
+    1.0,
+    10.0
+  ],
+  "selected_C": 1.0,
+  "selection_rule": "F1 improvement >=0.01, recall not reduced; otherwise baseline C=1",
+  "split_seed": 42,
+  "threshold": 0.5
+}
