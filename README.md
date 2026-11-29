@@ -83,14 +83,19 @@ chronic-kidney-disease-ml/
 |   `-- processed/
 |       `-- .gitkeep
 |-- notebooks/
-|   `-- .gitkeep
+|   |-- 01_exploration.ipynb
+|   `-- 02_preprocessing.ipynb
 |-- src/
-|   `-- download_data.py
+|   |-- download_data.py
+|   |-- data.py
+|   `-- preprocessing.py
 |-- tests/
-|   `-- test_dataset_loading.py
+|   |-- test_dataset_loading.py
+|   `-- test_preprocessing.py
 |-- models/
 |   `-- .gitkeep
 |-- reports/
+|   |-- preprocessing_results.csv
 |   `-- figures/
 |       `-- .gitkeep
 |-- .venv/
@@ -104,9 +109,9 @@ chronic-kidney-disease-ml/
 | `data/` | Raw and generated project data. |
 | `data/raw/` | Original, unchanged dataset files. |
 | `data/processed/` | Generated and transformed datasets. |
-| `notebooks/` | Planned EDA and machine learning experiments. |
-| `src/` | Reusable Python code and the dataset downloader. |
-| `tests/` | Automated loading and validation checks. |
+| `notebooks/` | Executed EDA and preprocessing comparisons. |
+| `src/` | Dataset retrieval, exploration split and preprocessing factories. |
+| `tests/` | Loading, preprocessing, integrity and leakage checks. |
 | `models/` | Generated trained models. |
 | `reports/` | Documentation and experimental results. |
 | `reports/figures/` | Exported visualizations. |
@@ -233,9 +238,59 @@ Completed setup includes the directory structure, exclusion rules, frozen Python
 dependencies with reproducibility checks, safe UCI dataset retrieval and seven
 passing dataset loading tests.
 
-EDA, preprocessing comparisons, model training, tuning, feature-importance
-analysis and model evaluation are planned. No experiment notebooks, trained
-models or predictive performance results have been produced.
+EDA and preprocessing comparisons are implemented in the two notebooks. The
+fixed stratified split reserves 320 exploration records and 80 untouched holdout
+records. Issue #5 compares preprocessing using five fixed exploration CV folds
+and one fixed Logistic Regression baseline, with CKD F1 as the primary metric.
+Full algorithm comparison, tuning, feature-importance analysis and final holdout
+evaluation remain future work. No fitted models or processed datasets are saved.
+
+### Preprocessing experiments
+
+Launch JupyterLab from the project environment and open
+`notebooks/02_preprocessing.ipynb`. Restart its project Python kernel and run all
+cells. Both repository-root and `notebooks/` working directories are supported.
+
+```powershell
+.\.venv\Scripts\python.exe -m jupyterlab
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+The notebook evaluates numerical mean, median and scaled KNN imputation;
+categorical mode versus explicit missing categories; missingness indicators;
+ordinal versus one-hot grades; StandardScaler versus RobustScaler; Yeo-Johnson
+transformation; and optional training-fold IQR clipping. All learned operations
+are inside a Pipeline/ColumnTransformer fitted independently on training folds.
+No records are automatically removed. An entirely missing training feature fails
+clearly rather than disappearing or receiving an undocumented fallback.
+
+The executed staged search evaluated 18 unique configurations (90 fold fits).
+It selected median numerical imputation, categorical missing categories, ordinal
+grades and StandardScaler, without additional indicators, power transformation
+or clipping. Mean CKD F1 was 1.000 versus 0.990 for the median/mode reference.
+These are reused-CV **selection scores**, not unbiased performance estimates or
+evidence of clinical reliability. Selection depends on the fixed classifier and
+does not exhaust all preprocessing interactions. The holdout was not evaluated.
+
+`reports/preprocessing_results.csv` contains configurations and per-fold aggregate
+metrics, timings and warnings. Running the notebook regenerates this report;
+timings can vary. No patient records or predictions are exported. The notebook
+records skewness diagnostics, feature names, paired differences and the explicit
+selected configuration for the next issue.
+
+For later experiments, construct a fresh unfitted preprocessor inside each
+classifier pipeline. Factory defaults reproduce the reference; the selected
+configuration is obtained with:
+
+```python
+from src.preprocessing import build_preprocessor
+
+preprocessor = build_preprocessor(categorical_imputation="constant")
+```
+
+Do not reuse a transformer already fitted on all exploration rows before CV.
+Reuse the exact Issue #3 split via `src.data.load_exploration_data`; it returns
+only exploration features/target and partition metadata, never holdout values.
 
 ## Limitations
 
