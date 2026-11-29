@@ -85,21 +85,27 @@ chronic-kidney-disease-ml/
 |-- notebooks/
 |   |-- 01_exploration.ipynb
 |   |-- 02_preprocessing.ipynb
-|   `-- 03_model_comparison.ipynb
+|   |-- 03_model_comparison.ipynb
+|   `-- 04_final_evaluation.ipynb
 |-- src/
 |   |-- download_data.py
 |   |-- data.py
 |   |-- preprocessing.py
-|   `-- modeling.py
+|   |-- modeling.py
+|   `-- final_evaluation.py
 |-- tests/
 |   |-- test_dataset_loading.py
 |   |-- test_preprocessing.py
-|   `-- test_modeling.py
+|   |-- test_modeling.py
+|   `-- test_final_evaluation.py
 |-- models/
 |   `-- .gitkeep
 |-- reports/
 |   |-- preprocessing_results.csv
 |   |-- model_comparison_results.csv
+|   |-- optimization_results.csv
+|   |-- final_model_config.json
+|   |-- final_evaluation.json
 |   `-- figures/
 |       `-- .gitkeep
 |-- .venv/
@@ -113,7 +119,7 @@ chronic-kidney-disease-ml/
 | `data/` | Raw and generated project data. |
 | `data/raw/` | Original, unchanged dataset files. |
 | `data/processed/` | Generated and transformed datasets. |
-| `notebooks/` | Executed EDA, preprocessing and model comparisons. |
+| `notebooks/` | Executed EDA, preprocessing, model comparison and final evaluation. |
 | `src/` | Dataset retrieval, development split, preprocessing and model evaluation. |
 | `tests/` | Loading, preprocessing, modeling, integrity and leakage checks. |
 | `models/` | Generated trained models. |
@@ -242,12 +248,13 @@ Completed setup includes the directory structure, exclusion rules, frozen Python
 dependencies with reproducibility checks, safe UCI dataset retrieval and seven
 passing dataset loading tests.
 
-EDA, preprocessing and baseline model comparisons are implemented in three notebooks. The
-fixed stratified split reserves 320 exploration records and 80 untouched holdout
-records. Issue #5 compares preprocessing using five fixed exploration CV folds
+EDA, preprocessing, model comparison and final evaluation are implemented in four notebooks. The
+fixed stratified split uses 320 development records and reserves 80 holdout
+records, evaluated once in Issue #9 after configuration freeze. Issue #5 compares preprocessing using five fixed exploration CV folds
 and one fixed Logistic Regression baseline, with CKD F1 as the primary metric.
-Baseline algorithm comparison is complete. Tuning, feature-importance analysis
-and final holdout evaluation remain future work. No fitted models or processed datasets are saved.
+Baseline comparison, limited regularization search and a single internal holdout
+evaluation are complete. Feature-importance analysis and final academic reporting
+remain future work. No fitted models or processed datasets are saved.
 
 ### Preprocessing experiments
 
@@ -353,7 +360,76 @@ Fold standard deviations are not confidence intervals. Small samples,
 informative missingness, unknown patient independence and measurement timing
 limit conclusions. Near-perfect results do not establish clinical reliability.
 Reconstruct a fresh candidate pipeline for later optimization; no final model
-has been fitted or saved and the holdout remains reserved.
+was fitted or saved in Issue #7; Issue #9 final evaluation is documented below.
+
+### Final model optimization and internal holdout evaluation
+
+Open `notebooks/04_final_evaluation.ipynb` using the project kernel. The same
+JupyterLab and unittest commands above apply. Repository-root and `notebooks/`
+working directories are supported. The completed run is saved; subsequent
+executions **replay saved aggregate holdout results**, not a new evaluation.
+
+Issue #9 reuses existing data, preprocessing and modeling utilities through
+`src/final_evaluation.py`. Only C=0.01, 0.1, 1 and 10 were compared on the
+identical five development folds (20 fits). All preprocessing fits inside each
+training fold. Logistic Regression retains lbfgs, max_iter=5000, no class weights,
+seed 42 and threshold >=0.5. Smaller C gives stronger regularization. No other
+hyperparameters, preprocessing choices or thresholds were searched.
+
+| C | Mean development CKD F1 (sample SD) | Mean CKD recall |
+| --- | --- | --- |
+| 0.01 | 0.994937 (0.006933) | 0.990 |
+| 0.1 | 0.997468 (0.005661) | 0.995 |
+| 1.0 | 1.000000 (0.000000) | 1.000 |
+| 10.0 | 1.000000 (0.000000) | 1.000 |
+
+**C=1.0 was retained.** Alternatives require an absolute mean F1 improvement of
+at least 0.01 without reducing recall; otherwise the baseline wins. Selection
+ranks F1, recall, then baseline preference and smaller C for remaining ties.
+These reused development scores remain optimistic selection results, not
+independent generalization estimates. Fold SD is not a confidence interval.
+
+Before holdout release, `reports/final_model_config.json` recorded the selection,
+full classifier/preprocessing settings, threshold, seeds, package versions,
+source checksums and partition/fold fingerprints. A fresh frozen pipeline was
+then fitted on all 320 development records. An exclusive started marker was
+persisted before loading the reserved values; a single probability prediction
+call supplied every final metric. No holdout-based revisions followed.
+
+| Single internal holdout metric | Result |
+| --- | --- |
+| CKD precision | 1.000000 |
+| CKD recall | 0.980000 |
+| CKD F1 | 0.989899 |
+| Balanced accuracy | 0.990000 |
+| ROC-AUC | 1.000000 |
+
+Confusion matrix (rows=true, columns=predicted):
+
+| | Predicted Not CKD | Predicted CKD |
+| --- | --- | --- |
+| True Not CKD | 30 | 0 |
+| True CKD | 1 | 49 |
+
+One CKD case was missed; no false positives were observed. Perfect ROC-AUC
+reflects ranking and does not imply error-free classification at threshold 0.5.
+
+`reports/optimization_results.csv` stores aggregate development results;
+`reports/final_evaluation.json` stores completed aggregate holdout results and
+links to the frozen configuration. No patient records, identifiers, individual
+predictions or fitted models are exported. Existing freeze/results are not
+replaced on reruns. Provenance mismatch or interrupted evaluation stops clearly;
+do not delete state or silently retry. Investigate failures before any recovery.
+The persisted state is a workflow safeguard, not proof of universal holdout
+non-access. Real holdout evaluation is never part of automated tests: synthetic
+data and mocks exercise evaluation, interruption and replay safeguards.
+
+This is internal evaluation on only 80 records, not clinical validation. One
+additional error changes accuracy by 1.25 percentage points; another missed CKD
+case changes recall by 2 percentage points among 50 CKD records. Zero observed
+false positives among 30 Not CKD records cannot establish zero population risk.
+Missingness artifacts, unknown patient independence, measurement timing and
+single-dataset evaluation limit generalization. No clinical validity is claimed.
 
 ## Limitations
 
