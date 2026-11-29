@@ -1,0 +1,33 @@
+{
+  "completed_at_utc": "2026-11-29T19:38:52.931408+00:00",
+  "config_sha256": "4e15f4e2efc9e41b9eeedbbec7ba412580244432c316b62c29c08846187d834b",
+  "confusion_label_order": [
+    "Not CKD",
+    "CKD"
+  ],
+  "confusion_matrix": [
+    [
+      30,
+      0
+    ],
+    [
+      1,
+      49
+    ]
+  ],
+  "interpretation": "Single internal holdout evaluation; not clinical validation.",
+  "metrics": {
+    "balanced_accuracy": 0.99,
+    "f1": 0.98989898989899,
+    "fn": 1,
+    "fp": 0,
+    "precision": 1.0,
+    "recall": 0.98,
+    "roc_auc": 1.0,
+    "tn": 30,
+    "tp": 49
+  },
+  "rows": 80,
+  "started_at_utc": "2026-11-29T19:38:52.898884+00:00",
+  "status": "complete"
+}
